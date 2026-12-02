@@ -1,0 +1,13 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+api_doc:
+    path: /api/docs.json
+    controller: nelmio_api_doc.controller.swagger
+
+api_doc_ui:
+    path: /api/docs
+    controller: nelmio_api_doc.controller.swagger_ui

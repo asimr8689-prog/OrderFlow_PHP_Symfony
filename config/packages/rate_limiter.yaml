@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        login:
+            policy: 'sliding_window'
+            limit: '%env(int:RATE_LIMIT_LOGIN_PER_MINUTE)%'
+            interval: '60 seconds'
+        api:
+            policy: 'token_bucket'
+            limit: '%env(int:RATE_LIMIT_API_PER_MINUTE)%'
+            rate: { interval: '60 seconds', amount: '%env(int:RATE_LIMIT_API_PER_MINUTE)%' }

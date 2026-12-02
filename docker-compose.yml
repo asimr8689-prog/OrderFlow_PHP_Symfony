@@ -1,0 +1,85 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: orderflow_app
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-prod}
+      DATABASE_URL: mysql://orderflow:orderflow_password@mysql:3306/orderflow?serverVersion=8.0&charset=utf8mb4
+      REDIS_URL: redis://redis:6379
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+    volumes:
+      - ./:/var/www/orderflow:cached
+    ports:
+      - "8080:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - orderflow_net
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: orderflow_worker
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "async", "-vv"]
+    environment:
+      APP_ENV: ${APP_ENV:-prod}
+      DATABASE_URL: mysql://orderflow:orderflow_password@mysql:3306/orderflow?serverVersion=8.0&charset=utf8mb4
+      REDIS_URL: redis://redis:6379
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+    volumes:
+      - ./:/var/www/orderflow:cached
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - orderflow_net
+
+  mysql:
+    image: mysql:8.0
+    container_name: orderflow_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: orderflow
+      MYSQL_USER: orderflow
+      MYSQL_PASSWORD: orderflow_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - orderflow_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - orderflow_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: orderflow_redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - orderflow_redis_data:/data
+    networks:
+      - orderflow_net
+
+networks:
+  orderflow_net:
+    driver: bridge
+
+volumes:
+  orderflow_mysql_data:
+  orderflow_redis_data:

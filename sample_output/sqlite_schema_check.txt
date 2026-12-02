@@ -1,0 +1,11 @@
+PASS  CHECK constraint rejects negative quantity_on_hand
+PASS  CHECK constraint rejects reserved > on_hand
+PASS  Valid in-bounds update succeeds
+PASS  Unique constraint rejects duplicate SKU
+PASS  Unique constraint rejects duplicate (variant, warehouse) inventory row
+PASS  Unique constraint rejects duplicate payment idempotency key
+PASS  ON DELETE CASCADE removes dependent warehouse when organization is deleted
+PASS  Failed multi-statement transaction rolls back fully (no orphaned warehouse)
+
+===========================================
+SQLite schema-integrity check — Pass: 8  Fail: 0

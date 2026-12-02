@@ -1,0 +1,122 @@
+name: orderflow
+services:
+  app:
+    restart: unless-stopped
+    container_name: orderflow_app
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: mysql://orderflow:orderflow_password@mysql:3306/orderflow?serverVersion=8.0&charset=utf8mb4
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      REDIS_URL: redis://redis:6379
+    networks:
+      orderflow_net: null
+    volumes:
+      - type: bind
+        source: /home/claude/OrderFlow
+        target: /var/www/orderflow
+        bind: {}
+    build:
+      context: /home/claude/OrderFlow
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_started
+        required: true
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8080"
+        protocol: tcp
+  mysql:
+    restart: unless-stopped
+    container_name: orderflow_mysql
+    environment:
+      MYSQL_DATABASE: orderflow
+      MYSQL_PASSWORD: orderflow_password
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_USER: orderflow
+    image: mysql:8.0
+    networks:
+      orderflow_net: null
+    volumes:
+      - type: volume
+        source: orderflow_mysql_data
+        target: /var/lib/mysql
+        volume: {}
+    healthcheck:
+      test:
+        - CMD
+        - mysqladmin
+        - ping
+        - -h
+        - localhost
+        - -u
+        - root
+        - -proot_password
+      timeout: 5s
+      interval: 5s
+      retries: 10
+    ports:
+      - mode: ingress
+        target: 3306
+        published: "3307"
+        protocol: tcp
+  redis:
+    restart: unless-stopped
+    container_name: orderflow_redis
+    image: redis:7-alpine
+    networks:
+      orderflow_net: null
+    volumes:
+      - type: volume
+        source: orderflow_redis_data
+        target: /data
+        volume: {}
+    ports:
+      - mode: ingress
+        target: 6379
+        published: "6380"
+        protocol: tcp
+  worker:
+    restart: unless-stopped
+    container_name: orderflow_worker
+    command:
+      - php
+      - bin/console
+      - messenger:consume
+      - async
+      - -vv
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: mysql://orderflow:orderflow_password@mysql:3306/orderflow?serverVersion=8.0&charset=utf8mb4
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      REDIS_URL: redis://redis:6379
+    networks:
+      orderflow_net: null
+    volumes:
+      - type: bind
+        source: /home/claude/OrderFlow
+        target: /var/www/orderflow
+        bind: {}
+    build:
+      context: /home/claude/OrderFlow
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_started
+        required: true
+networks:
+  orderflow_net:
+    name: orderflow_orderflow_net
+    driver: bridge
+volumes:
+  orderflow_mysql_data:
+    name: orderflow_orderflow_mysql_data
+  orderflow_redis_data:
+    name: orderflow_orderflow_redis_data

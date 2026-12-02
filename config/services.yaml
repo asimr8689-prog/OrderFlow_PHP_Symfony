@@ -1,0 +1,29 @@
+parameters:
+    locale: 'en'
+    app.pagination.default_limit: 20
+    app.pagination.max_limit: 100
+    app.low_stock_threshold_default: 10
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $defaultPageSize: '%app.pagination.default_limit%'
+            $maxPageSize: '%app.pagination.max_limit%'
+            $defaultLowStockThreshold: '%app.low_stock_threshold_default%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Kernel.php'
+            - '../src/Dto/'
+
+    App\Service\PaymentAdapter\PaymentAdapterInterface: '@App\Service\PaymentAdapter\SimulatedPaymentAdapter'
+
+    App\Security\JwtAuthenticator:
+        arguments:
+            $jwtManager: '@lexik_jwt_authentication.jwt_manager'
